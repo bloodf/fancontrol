@@ -1,0 +1,20 @@
+.DS_Store
+.pio/
+.omc/
+.omx/
+lancedb/
+.vscode/
+case/__pycache__/
+*.pyc
+
+# Local WiFi credentials — never commit
+wifi.local.ini
+flash.local.sh
+.env
+.env.local
+data/wifi.json
+data/mqtt.json
+
+# ESPHome local build/secrets
+esphome/secrets.yaml
+esphome/.esphome/

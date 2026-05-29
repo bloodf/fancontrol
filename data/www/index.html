@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FanControl</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0d10;--panel:#11161c;--panel2:#151c24;--elev:#1d2630;
+  --border:#29333f;--text:#eef3f8;--muted:#94a3b3;--soft:#c5d1dc;
+  --accent:#48a6ff;--accent2:#69db9c;--warn:#f3b84b;--err:#ff6b6b;
+  --shadow:0 18px 45px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#10151b 0,#0b0d10 320px);color:var(--text)}
+header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:16px;align-items:center;background:rgba(13,17,22,.88);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+h1{margin:0;font-size:20px;font-weight:720;letter-spacing:0}
+.subhead{margin:3px 0 0;color:var(--muted);font-size:12px}
+.badge{font-size:11px;padding:5px 9px;border-radius:99px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--accent2);border-color:rgba(105,219,156,.55);background:rgba(105,219,156,.08)}
+.badge.err{color:var(--err);border-color:rgba(255,107,107,.55);background:rgba(255,107,107,.08)}
+nav{display:flex;gap:6px;padding:10px 18px;background:rgba(13,17,22,.9);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:73px;z-index:19;backdrop-filter:blur(12px)}
+nav button{background:transparent;border:1px solid transparent;color:var(--muted);padding:9px 13px;border-radius:7px;cursor:pointer;font-size:13px;white-space:nowrap}
+nav button:hover{color:var(--text);border-color:var(--border);background:rgba(255,255,255,.03)}
+nav button.active{background:var(--elev);border-color:var(--border);color:var(--text)}
+main{padding:20px;max-width:1180px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:16px}
+.card{background:linear-gradient(180deg,var(--panel) 0,var(--panel2) 100%);border:1px solid var(--border);border-radius:8px;padding:16px;box-shadow:var(--shadow)}
+.card.compact{box-shadow:none}
+.card h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.08em}
+.value{font-size:34px;font-weight:760;letter-spacing:0}
+.unit{font-size:14px;color:var(--muted);margin-left:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.split{display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr)}
+button.btn{background:var(--elev);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:7px;cursor:pointer;font-size:13px}
+button.btn:hover{border-color:var(--accent);background:#223041}
+button.btn.primary{background:var(--accent);border-color:var(--accent);color:#071018;font-weight:700}
+button.btn.danger{background:var(--err);border-color:var(--err);color:#180608}
+button.btn.active{background:var(--accent);border-color:var(--accent);color:#071018}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select{background:#0e141a;border:1px solid var(--border);color:var(--text);padding:10px 11px;border-radius:7px;font-size:13px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(72,166,255,.12)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field{margin-bottom:11px}
+input[type=range]{padding:0;height:26px;accent-color:var(--accent)}
+.preset-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.preset{padding:13px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#0e141a}
+.preset:hover{border-color:var(--accent)}
+.preset.active{border-color:var(--accent);background:rgba(72,166,255,.1)}
+.preset .name{font-weight:700;margin-bottom:5px}.preset .meta{font-size:11px;color:var(--muted)}
+canvas{background:#0e141a;border:1px solid var(--border);border-radius:8px;max-width:100%}
+.oled-mock{background:#030608;color:#9bf;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;padding:8px 9px;border-radius:8px;border:1px solid #22313c;line-height:1.35;width:256px;height:128px;margin:0 auto;text-align:left;max-width:100%;box-sizing:border-box;box-shadow:inset 0 0 24px rgba(72,166,255,.08)}
+.oled-line{white-space:pre;color:#bde7ff}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal-content{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:20px;max-width:800px;width:94%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow)}
+.curve-editor{margin-bottom:14px}.curve-plot{display:block;width:100%;height:auto;margin-bottom:8px;touch-action:none;cursor:crosshair}
+.point-list{display:flex;gap:6px;flex-wrap:wrap;min-height:32px}
+.point-chip{background:#0e141a;border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 8px;font-size:12px;cursor:pointer}
+.point-chip.active{border-color:var(--accent);background:rgba(72,166,255,.16)}.point-chip.locked{color:var(--muted)}
+.curve-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+small.hint{display:block;color:var(--muted);margin-top:7px;font-size:11px}
+.mode-pills{display:flex;flex-wrap:wrap;gap:7px}.pill{background:#0e141a;border:1px solid var(--border);color:var(--muted);padding:7px 13px;border-radius:99px;cursor:pointer;font-size:12px}.pill.active{background:var(--accent);border-color:var(--accent);color:#071018;font-weight:700}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px;border-bottom:1px dashed var(--border)}.kv:last-child{border-bottom:none}.kv .k{color:var(--muted)}
+.metric-trend{height:3px;background:linear-gradient(90deg,var(--accent2),var(--warn),var(--err));border-radius:3px;margin-top:12px;opacity:.7}
+@media (max-width:760px){header{align-items:flex-start;flex-direction:column}nav{top:100px}.split{grid-template-columns:1fr}main{padding:14px}.value{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>FanControl <span class="badge" id="fwBadge"></span></h1>
+    <div class="subhead">Homelab cabinet cooling controller <span class="badge" id="ipBadge">--</span></div>
+  </div>
+  <div class="row">
+    <span class="badge err" id="errBadge" style="display:none">UI error</span>
+    <span class="badge" id="wifiBadge">WiFi</span>
+    <span class="badge" id="mqttBadge">MQTT</span>
+  </div>
+</header>
+<nav>
+  <button class="active" data-tab="dash">Dashboard</button>
+  <button data-tab="dynamic">Dynamic</button>
+  <button data-tab="presets">Presets</button>
+  <button data-tab="ha">Home Assistant</button>
+  <button data-tab="wifi">WiFi</button>
+  <button data-tab="ota">OTA</button>
+</nav>
+<main>
+
+<section class="tab active" id="tab-dash">
+  <div class="grid">
+    <div class="card compact"><h3>Temperature</h3><div><span class="value" id="temp">--</span><span class="unit">°C</span></div><div class="metric-trend"></div></div>
+    <div class="card compact"><h3>Humidity</h3><div><span class="value" id="hum">--</span><span class="unit">%</span></div><div class="metric-trend"></div></div>
+    <div class="card compact"><h3>Fan Speed</h3><div><span class="value" id="speed">--</span><span class="unit">%</span></div>
+      <small class="hint" id="targetSpeedHint">target: --%</small></div>
+    <div class="card compact"><h3>Fan RPM</h3><div><span class="value" id="rpm">--</span><span class="unit">rpm</span></div></div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h3>Control Mode</h3>
+      <div class="mode-pills" id="modePills">
+        <span class="pill" data-mode="dynamic">Dynamic</span>
+        <span class="pill" data-mode="manual">Manual</span>
+        <span class="pill" data-mode="auto">Auto</span>
+      </div>
+      <div id="manualWrap" style="display:none;margin-top:14px">
+        <label>Manual speed: <span id="manualVal">50</span>%</label>
+        <input type="range" id="manualSlider" min="0" max="100" value="50"/>
+      </div>
+      <div class="kv" style="margin-top:12px"><span class="k">Active preset</span><span id="activePresetName">--</span></div>
+      <div class="kv"><span class="k">Mode detail</span><span id="modeDetail">--</span></div>
+    </div>
+
+    <div class="card">
+      <h3>OLED Mirror</h3>
+      <div class="oled-mock">
+        <div class="oled-line" id="oLine1">Temp --C  Hum --%</div>
+        <div class="oled-line" id="oLine2">Fan  --%  Tgt --%</div>
+        <div class="oled-line" id="oLine3">RPM ----</div>
+        <div class="oled-line" id="oLine4">DYNAMIC  Curve</div>
+        <div class="oled-line" id="oLine5"></div>
+        <div class="oled-line" id="oLine6">WiFi:-- MQTT:--</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="tab-dynamic">
+  <div class="card">
+    <h3>Dynamic Fan Control</h3>
+    <div class="grid">
+      <div class="field"><label>Target temperature (°C)</label><input type="number" step="0.5" id="dynTarget"/></div>
+      <div class="field"><label>Min temperature (°C)</label><input type="number" step="0.5" id="dynMinT"/></div>
+      <div class="field"><label>Max temperature (°C)</label><input type="number" step="0.5" id="dynMaxT"/></div>
+      <div class="field"><label>Min fan speed (%)</label><input type="number" min="0" max="100" id="dynMinS"/></div>
+      <div class="field"><label>Max fan speed (%)</label><input type="number" min="0" max="100" id="dynMaxS"/></div>
+      <div class="field"><label>Curve exponent (0.2..5)</label><input type="number" step="0.1" id="dynExp"/></div>
+      <div class="field"><label>Hysteresis (°C)</label><input type="number" step="0.1" id="dynHyst"/></div>
+      <div class="field"><label>Ramp step (%/tick)</label><input type="number" min="1" max="50" id="dynRamp"/></div>
+    </div>
+    <canvas id="dynChart" width="900" height="200" style="width:100%;margin-top:8px"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="dynSave">Save Dynamic Config</button>
+      <button class="btn" id="dynReload">Reload</button>
+    </div>
+    <small class="hint" id="dynStatus"></small>
+  </div>
+</section>
+
+<section class="tab" id="tab-presets">
+  <div class="card">
+    <h3>Available Presets</h3>
+    <div class="preset-list" id="presetList"></div>
+    <button class="btn primary" id="newPreset" style="margin-top:12px">+ New Preset</button>
+    <small class="hint" id="presetStatus"></small>
+  </div>
+</section>
+
+<section class="tab" id="tab-ha">
+  <div class="card">
+    <h3>Home Assistant</h3>
+    <div class="field"><label>Broker host</label><input id="mqHost" placeholder="192.168.1.10"/></div>
+    <div class="field"><label>Port</label><input id="mqPort" type="number" value="1883"/></div>
+    <div class="field"><label>Username (optional)</label><input id="mqUser"/></div>
+    <div class="field"><label>Password (optional)</label><input id="mqPass" type="password" placeholder="(unchanged)"/></div>
+    <div class="field"><label>Client ID</label><input id="mqId"/></div>
+    <div class="field"><label><input type="checkbox" id="mqEn" style="width:auto;margin-right:6px"/>Enabled (auto-discovery)</label></div>
+    <button class="btn primary" id="mqSave">Save MQTT</button>
+    <small class="hint" id="mqStatus">disabled</small>
+  </div>
+</section>
+
+<section class="tab" id="tab-wifi">
+  <div class="card">
+    <h3>Wi-Fi Configuration</h3>
+    <div class="field"><label>SSID</label><input id="wfSsid"/></div>
+    <div class="field"><label>Password</label><input id="wfPass" type="password"/></div>
+    <button class="btn primary" id="wfSave">Connect</button>
+    <small class="hint" id="wfStatus"></small>
+  </div>
+</section>
+
+<section class="tab" id="tab-ota">
+  <div class="card">
+    <h3>Firmware Update (OTA)</h3>
+    <input type="file" id="otaFile" accept=".bin"/>
+    <button class="btn primary" id="otaSubmit" style="margin-top:10px">Upload Firmware</button>
+    <small class="hint">Device reboots after upload</small>
+  </div>
+</section>
+
+</main>
+
+<!-- preset modal -->
+<div class="modal" id="presetModal"><div class="modal-content">
+  <h3 id="presetModalTitle">New Preset</h3>
+  <div class="field"><label>Name</label><input id="psName"/></div>
+  <h4>Temperature Curve</h4>
+  <div class="curve-editor">
+    <canvas id="tcChart" class="curve-plot" width="640" height="220"></canvas>
+    <div id="tcPoints" class="point-list"></div>
+    <div class="curve-actions">
+      <button class="btn" id="tcAdd">+ Point</button>
+      <button class="btn" id="tcLog">Log Curve</button>
+      <button class="btn danger" id="tcDelete">Delete Point</button>
+    </div>
+  </div>
+  <h4 style="margin-top:14px">Humidity Curve</h4>
+  <div class="curve-editor">
+    <canvas id="hcChart" class="curve-plot" width="640" height="220"></canvas>
+    <div id="hcPoints" class="point-list"></div>
+    <div class="curve-actions">
+      <button class="btn" id="hcAdd">+ Point</button>
+      <button class="btn" id="hcLog">Log Curve</button>
+      <button class="btn danger" id="hcDelete">Delete Point</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button class="btn" id="psCancel">Cancel</button>
+    <button class="btn danger" id="psDelete" style="display:none">Delete</button>
+    <button class="btn primary" id="psSave">Save</button>
+  </div>
+</div></div>
+
+<script>
+const $=(s)=>document.querySelector(s);
+const $$=(s)=>document.querySelectorAll(s);
+function showError(msg){
+  const b=$('#errBadge'); if(!b) return;
+  b.textContent=msg||'UI error'; b.style.display='inline-block';
+}
+function clearError(){const b=$('#errBadge'); if(b) b.style.display='none';}
+function setHint(id,msg){const el=$('#'+id); if(el) el.textContent=msg||'';}
+function numberOr(v,fallback=null){const n=Number(v);return Number.isFinite(n)?n:fallback;}
+function fixedOr(v,digits=1){const n=numberOr(v);return n===null?'--':n.toFixed(digits);}
+async function api(p,o){
+  const r=await fetch(p,o);
+  if(!r.ok) throw new Error(`${p} failed (${r.status})`);
+  return r.json();
+}
+const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+window.addEventListener('unhandledrejection',e=>showError(e.reason?.message||'Request failed'));
+window.addEventListener('error',e=>showError(e.message||'UI error'));
+
+// tabs
+$$('nav button').forEach(b=>b.addEventListener('click',()=>{
+  $$('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  $$('.tab').forEach(x=>x.classList.remove('active'));
+  $('#tab-'+b.dataset.tab).classList.add('active');
+}));
+
+// live status (SSE)
+let latest={};
+function renderStatus(s){
+  clearError();
+  latest=s;
+  $('#temp').textContent=fixedOr(s.temperature,1);
+  $('#hum').textContent=fixedOr(s.humidity,1);
+  $('#speed').textContent=s.speed??'--';
+  $('#rpm').textContent=s.rpm??'--';
+  $('#targetSpeedHint').textContent='target: '+(s.target_speed??'--')+'%';
+  const ot=fixedOr(s.temperature,0);
+  const oh=fixedOr(s.humidity,0);
+  $('#oLine1').textContent=`Temp ${String(ot).padStart(2,' ')}C  Hum ${String(oh).padStart(2,' ')}%`;
+  $('#oLine2').textContent=`Fan ${String(s.speed??'--').padStart(3,' ')}%  Tgt ${String(s.target_speed??'--').padStart(3,' ')}%`;
+  $('#oLine3').textContent=`RPM ${String(s.rpm??'----').padStart(4,' ')}`;
+  const modeLabel=s.mode==='manual'?'MANUAL':(s.mode==='dynamic'?'DYNAMIC':'AUTO');
+  const modeDetail=s.mode==='manual'?`Set ${String(s.speed??'--').padStart(3,' ')}%`:(s.mode==='dynamic'?'Curve':(s.active_preset||'Preset'));
+  $('#oLine4').textContent=`${modeLabel.padEnd(8,' ')} ${modeDetail}`;
+  $('#oLine5').textContent='';
+  const wf=(!s.ap_mode&&s.ip&&s.ip!=='0.0.0.0')?'OK':'--';
+  $('#oLine6').textContent=`WiFi:${wf} MQTT:${s.mqtt_connected?'OK':'--'}`;
+  $('#ipBadge').textContent=s.ip||'--';
+  $('#fwBadge').textContent='v'+(s.fw||'?');
+  $('#wifiBadge').textContent=s.ap_mode?'AP Mode':'WiFi';
+  $('#wifiBadge').className='badge '+(s.ap_mode?'err':'ok');
+  $('#mqttBadge').textContent='MQTT '+(s.mqtt_connected?'on':(s.mqtt_enabled?'…':'off'));
+  $('#mqttBadge').className='badge '+(s.mqtt_connected?'ok':(s.mqtt_enabled?'err':''));
+  $('#activePresetName').textContent=s.active_preset||'--';
+  $('#modeDetail').textContent=s.mode==='dynamic'?'temperature curve':(s.mode==='manual'?'encoder/manual slider':'selected preset');
+  $$('#modePills .pill').forEach(p=>p.classList.toggle('active',p.dataset.mode===s.mode));
+  $('#manualWrap').style.display=(s.mode==='manual')?'block':'none';
+  if (s.mode==='manual') {
+    $('#manualVal').textContent=s.speed??50;
+    $('#manualSlider').value=s.speed??50;
+  }
+}
+
+const es=new EventSource('/api/events');
+es.addEventListener('status',e=>{try{renderStatus(JSON.parse(e.data));}catch(err){showError(err.message);}});
+es.addEventListener('error',()=>showError('Live status disconnected'));
+
+// mode selection
+$$('#modePills .pill').forEach(p=>p.addEventListener('click',()=>{
+  post('/api/mode',{mode:p.dataset.mode}).catch(e=>showError(e.message));
+}));
+$('#manualSlider').addEventListener('input',e=>$('#manualVal').textContent=e.target.value);
+$('#manualSlider').addEventListener('change',e=>post('/api/speed',{speed:+e.target.value}).catch(err=>showError(err.message)));
+
+// dynamic config
+async function loadDyn(){
+  try{
+    const d=await api('/api/dynamic');
+    $('#dynTarget').value=d.targetC;$('#dynMinT').value=d.minTempC;$('#dynMaxT').value=d.maxTempC;
+    $('#dynMinS').value=d.minSpeed;$('#dynMaxS').value=d.maxSpeed;
+    $('#dynExp').value=d.exponent;$('#dynHyst').value=d.hysteresisC;$('#dynRamp').value=d.rampStep;
+    setHint('dynStatus','');
+    drawDyn();
+  }catch(e){setHint('dynStatus',e.message);showError(e.message);}
+}
+function drawDyn(){
+  const c=$('#dynChart'),ctx=c.getContext('2d');
+  const W=c.width,H=c.height;ctx.clearRect(0,0,W,H);
+  let minT=numberOr($('#dynMinT').value,24),maxT=numberOr($('#dynMaxT').value,45);
+  let minS=numberOr($('#dynMinS').value,20),maxS=numberOr($('#dynMaxS').value,85);
+  const exp=numberOr($('#dynExp').value,1.2);
+  const target=numberOr($('#dynTarget').value,30);
+  const hyst=numberOr($('#dynHyst').value,0);
+  if(maxT<=minT) maxT=minT+1;
+  minS=Math.max(0,Math.min(100,minS)); maxS=Math.max(0,Math.min(100,maxS));
+  if(maxS<minS) maxS=minS;
+  // grid
+  ctx.strokeStyle='#30363d';ctx.fillStyle='#7d8590';ctx.font='10px sans-serif';
+  for (let s=0;s<=100;s+=20){const y=H-10-(H-30)*s/100;ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(W-10,y);ctx.stroke();ctx.fillText(s+'%',2,y+3)}
+  // curve
+  ctx.strokeStyle='#2f81f7';ctx.lineWidth=2;ctx.beginPath();
+  const span=maxT-minT||1;
+  const rampStart=Math.min(maxT-0.1,Math.max(minT,target+hyst));
+  const rampSpan=maxT-rampStart||1;
+  for (let x=0;x<=W-40;x++){
+    const tn=x/(W-40);
+    const t=minT+tn*span;
+    let sp=minS;
+    if(t>=maxT){
+      sp=maxS;
+    }else if(t>rampStart){
+      const norm=Math.max(0,Math.min(1,(t-rampStart)/rampSpan));
+      const smooth=norm*norm*(3-2*norm);
+      sp=minS+(maxS-minS)*Math.pow(smooth,exp);
+    }
+    const X=30+x,Y=H-10-(H-30)*sp/100;
+    if(x===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
+  }
+  ctx.stroke();
+  // target marker
+  if (target>=minT && target<=maxT){
+    const X=30+(target-minT)/span*(W-40);
+    ctx.strokeStyle='#d29922';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(X,5);ctx.lineTo(X,H-5);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#d29922';ctx.fillText('target '+target+'°C',X+4,14);
+  }
+  if (rampStart>=minT && rampStart<=maxT && rampStart!==target){
+    const X=30+(rampStart-minT)/span*(W-40);
+    ctx.strokeStyle='#3fb950';ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X,5);ctx.lineTo(X,H-5);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#3fb950';ctx.fillText('ramp '+rampStart.toFixed(1)+'°C',X+4,28);
+  }
+  // axis labels
+  ctx.fillStyle='#7d8590';ctx.fillText(minT+'°C',30,H-1);ctx.fillText(maxT+'°C',W-40,H-1);
+}
+['dynTarget','dynMinT','dynMaxT','dynMinS','dynMaxS','dynExp','dynHyst','dynRamp'].forEach(id=>$('#'+id).addEventListener('input',drawDyn));
+$('#dynSave').addEventListener('click',async()=>{
+  try{
+    await post('/api/dynamic',{
+      targetC:+$('#dynTarget').value,minTempC:+$('#dynMinT').value,maxTempC:+$('#dynMaxT').value,
+      minSpeed:+$('#dynMinS').value,maxSpeed:+$('#dynMaxS').value,
+      exponent:+$('#dynExp').value,hysteresisC:+$('#dynHyst').value,rampStep:+$('#dynRamp').value
+    });
+    await post('/api/mode',{mode:'dynamic'});
+    setHint('dynStatus','saved');
+  }catch(e){setHint('dynStatus',e.message);showError(e.message);}
+});
+$('#dynReload').addEventListener('click',loadDyn);
+
+// presets
+let presets=[];
+async function loadPresets(){
+  try{
+    presets=await api('/api/presets');
+    const list=$('#presetList');list.innerHTML='';
+    for (const p of presets){
+      const d=document.createElement('div');d.className='preset';
+      const tempCurve=Array.isArray(p.tempCurve)?p.tempCurve:[];
+      const humidityCurve=Array.isArray(p.humidityCurve)?p.humidityCurve:[];
+      if (p.name===latest.active_preset) d.classList.add('active');
+      d.innerHTML=`<div class="name">${p.name}${p.isDefault?' <small style="color:var(--muted)">(default)</small>':''}</div>
+        <div class="meta">${tempCurve.length} temp pts · ${humidityCurve.length} hum pts</div>`;
+      d.onclick=()=>{post('/api/preset',{name:p.name}).catch(e=>showError(e.message));};
+      d.ondblclick=()=>openPresetModal({...p,tempCurve,humidityCurve});
+      list.appendChild(d);
+    }
+    setHint('presetStatus','');
+  }catch(e){setHint('presetStatus',e.message);showError(e.message);}
+}
+
+// preset modal
+let editingName=null;
+let curvePointSeq=0;
+let curveDrag=null;
+const MAX_GRAPH_POINTS=8;
+const MIN_GRAPH_POINTS=6;
+const DEFAULT_GRAPH_POINTS=8;
+const LOG_CURVE_GAIN=1.0;
+const curveSpec={
+  tc:{pointsId:'tcPoints',chart:'tcChart',deleteId:'tcDelete',logId:'tcLog',min:15,max:70,unit:'°C',color:'#2f81f7',step:0.5,active:null,points:[]},
+  hc:{pointsId:'hcPoints',chart:'hcChart',deleteId:'hcDelete',logId:'hcLog',min:0,max:100,unit:'%',color:'#3fb950',step:1,active:null,points:[]}
+};
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function roundTo(v,step){return Math.round(v/step)*step;}
+function logPercent(norm){
+  norm=clamp(norm,0,1);
+  return Math.round(100*Math.log1p(LOG_CURVE_GAIN*norm)/Math.log1p(LOG_CURVE_GAIN));
+}
+function logSpeedForTrigger(which,trigger){
+  const s=curveSpec[which];
+  return logPercent((trigger-s.min)/(s.max-s.min));
+}
+function cleanPoint(which,pt){
+  const s=curveSpec[which];
+  const trigger=roundTo(clamp(numberOr(pt?.trigger,s.min),s.min,s.max),s.step);
+  const locked=!!pt?.locked||trigger===s.min||trigger===s.max;
+  return {
+    trigger,
+    speed:trigger===s.min?0:(trigger===s.max?100:logSpeedForTrigger(which,trigger)),
+    locked
+  };
+}
+function newCurvePoint(which,pt){
+  return {...cleanPoint(which,pt),id:String(++curvePointSeq)};
+}
+function normalizeCurve(which,points,targetCount=MIN_GRAPH_POINTS){
+  const s=curveSpec[which];
+  targetCount=clamp(targetCount,MIN_GRAPH_POINTS,MAX_GRAPH_POINTS);
+  const interior=(points||[])
+    .map(pt=>cleanPoint(which,pt))
+    .filter(pt=>pt.trigger>s.min&&pt.trigger<s.max)
+    .sort((a,b)=>a.trigger-b.trigger);
+  const unique=[];
+  for(const pt of interior){
+    if(unique.length&&Math.abs(unique[unique.length-1].trigger-pt.trigger)<s.step) unique[unique.length-1]=pt;
+    else unique.push(pt);
+  }
+  while(unique.length<targetCount-2){
+    const ordered=[{trigger:s.min},...unique,{trigger:s.max}];
+    let best=null;
+    for(let i=0;i<ordered.length-1;i++){
+      const gap=ordered[i+1].trigger-ordered[i].trigger;
+      if(!best||gap>best.gap) best={from:ordered[i],to:ordered[i+1],gap};
+    }
+    if(!best||best.gap<=s.step*2) break;
+    unique.push(cleanPoint(which,{trigger:(best.from.trigger+best.to.trigger)/2}));
+    unique.sort((a,b)=>a.trigger-b.trigger);
+  }
+  const room=MAX_GRAPH_POINTS-2;
+  return [
+    newCurvePoint(which,{trigger:s.min,locked:true}),
+    ...unique.slice(0,room).map(pt=>newCurvePoint(which,pt)),
+    newCurvePoint(which,{trigger:s.max,locked:true})
+  ];
+}
+function logCurvePoints(which,count=DEFAULT_GRAPH_POINTS){
+  const s=curveSpec[which];
+  const n=clamp(count,2,MAX_GRAPH_POINTS);
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const norm=i/(n-1);
+    pts.push(newCurvePoint(which,{trigger:s.min+(s.max-s.min)*norm,locked:i===0||i===n-1}));
+  }
+  return normalizeCurve(which,pts,n);
+}
+function sortedCurve(which){
+  return [...curveSpec[which].points].sort((a,b)=>a.trigger-b.trigger).slice(0,MAX_GRAPH_POINTS);
+}
+function ensureActivePoint(which){
+  const s=curveSpec[which];
+  const points=sortedCurve(which);
+  if(!points.find(p=>p.id===s.active)) s.active=points[0]?.id||null;
+}
+function curveArea(c){return {x0:42,y0:12,x1:c.width-14,y1:c.height-32,w:c.width,h:c.height};}
+function pointToCanvas(which,pt,area){
+  const s=curveSpec[which];
+  return {
+    x:area.x0+((pt.trigger-s.min)/(s.max-s.min))*(area.x1-area.x0),
+    y:area.y1-(pt.speed/100)*(area.y1-area.y0)
+  };
+}
+function canvasToPoint(which,x,y,area){
+  const s=curveSpec[which];
+  return cleanPoint(which,{
+    trigger:s.min+((x-area.x0)/(area.x1-area.x0))*(s.max-s.min),
+    speed:((area.y1-y)/(area.y1-area.y0))*100
+  });
+}
+function syncPointList(which){
+  const s=curveSpec[which],wrap=$('#'+s.pointsId);
+  ensureActivePoint(which);
+  wrap.innerHTML='';
+  for(const p of sortedCurve(which)){
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='point-chip'+(p.id===s.active?' active':'')+(p.locked?' locked':'');
+    b.textContent=`${p.trigger}${s.unit} / ${p.speed}%`;
+    b.onclick=()=>setActiveCurvePoint(which,p.id);
+    wrap.appendChild(b);
+  }
+  const del=$('#'+s.deleteId);
+  const active=s.points.find(p=>p.id===s.active);
+  if(del) del.disabled=!active||active.locked||s.points.length<=MIN_GRAPH_POINTS;
+}
+function renderCurve(which){
+  syncPointList(which);
+  drawCurve(which);
+}
+function setActiveCurvePoint(which,id){
+  curveSpec[which].active=id;
+  renderCurve(which);
+}
+function setCurvePoint(which,id,pt){
+  const points=curveSpec[which].points;
+  const idx=points.findIndex(p=>p.id===id);
+  if(idx<0) return;
+  if(points[idx].locked) return;
+  const ordered=sortedCurve(which);
+  const orderedIdx=ordered.findIndex(p=>p.id===id);
+  const prev=ordered[orderedIdx-1],next=ordered[orderedIdx+1],s=curveSpec[which];
+  const clean=cleanPoint(which,pt);
+  clean.trigger=clamp(clean.trigger,(prev?.trigger??s.min)+s.step,(next?.trigger??s.max)-s.step);
+  clean.trigger=roundTo(clean.trigger,s.step);
+  clean.speed=logSpeedForTrigger(which,clean.trigger);
+  points[idx]={...points[idx],...clean,locked:false};
+  renderCurve(which);
+}
+function drawCurve(which){
+  const s=curveSpec[which],c=$('#'+s.chart),ctx=c.getContext('2d'),area=curveArea(c);
+  const points=sortedCurve(which);
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.strokeStyle='#30363d';ctx.fillStyle='#7d8590';ctx.font='10px sans-serif';ctx.lineWidth=1;
+  for(let speed=0;speed<=100;speed+=25){
+    const y=area.y1-(speed/100)*(area.y1-area.y0);
+    ctx.beginPath();ctx.moveTo(area.x0,y);ctx.lineTo(area.x1,y);ctx.stroke();
+    ctx.fillText(speed+'%',4,y+3);
+  }
+  for(let i=0;i<=4;i++){
+    const value=s.min+(s.max-s.min)*i/4;
+    const x=area.x0+(area.x1-area.x0)*i/4;
+    ctx.beginPath();ctx.moveTo(x,area.y0);ctx.lineTo(x,area.y1);ctx.stroke();
+    ctx.fillText(Math.round(value)+s.unit,x-10,c.height-8);
+  }
+  ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();
+  for(let i=0;i<=96;i++){
+    const trigger=s.min+(s.max-s.min)*(i/96);
+    const pos=pointToCanvas(which,{trigger,speed:logSpeedForTrigger(which,trigger)},area);
+    if(i===0)ctx.moveTo(pos.x,pos.y);else ctx.lineTo(pos.x,pos.y);
+  }
+  ctx.stroke();
+  points.forEach(p=>{
+    const pos=pointToCanvas(which,p,area);
+    ctx.beginPath();ctx.arc(pos.x,pos.y,p.id===s.active?7:5,0,Math.PI*2);
+    ctx.fillStyle=p.id===s.active?'#e6edf3':s.color;ctx.fill();
+    ctx.strokeStyle='#0d1117';ctx.lineWidth=2;ctx.stroke();
+  });
+}
+function addCurvePoint(which,pt){
+  const s=curveSpec[which];
+  if(s.points.length>=MAX_GRAPH_POINTS){setHint('presetStatus','max 8 points');return null;}
+  const point=newCurvePoint(which,pt||{trigger:(s.min+s.max)/2});
+  s.points.push(point);
+  s.points=normalizeCurve(which,s.points,Math.min(MAX_GRAPH_POINTS,s.points.length));
+  const match=s.points.find(p=>Math.abs(p.trigger-point.trigger)<s.step/2);
+  s.active=match?.id||s.points.find(p=>!p.locked)?.id||s.points[0]?.id||null;
+  renderCurve(which);
+  return s.points.find(p=>p.id===s.active)||null;
+}
+function addDefaultCurvePoint(which){
+  const points=sortedCurve(which);
+  const s=curveSpec[which];
+  if(points.length>=MAX_GRAPH_POINTS){setHint('presetStatus','max 8 points');return null;}
+  let pt={trigger:(s.min+s.max)/2};
+  if(points.length>=2){
+    let best={from:points[0],to:points[1],gap:points[1].trigger-points[0].trigger};
+    for(let i=0;i<points.length-1;i++){
+      const gap=points[i+1].trigger-points[i].trigger;
+      if(gap>best.gap) best={from:points[i],to:points[i+1],gap};
+    }
+    pt={trigger:(best.from.trigger+best.to.trigger)/2};
+  }else if(points.length){
+    pt={trigger:clamp(points[0].trigger+(s.max-s.min)/4,s.min,s.max)};
+  }
+  return addCurvePoint(which,pt);
+}
+function resetLogCurve(which){
+  const s=curveSpec[which];
+  s.points=logCurvePoints(which);
+  s.active=s.points[0]?.id||null;
+  renderCurve(which);
+}
+function deleteActiveCurvePoint(which){
+  const s=curveSpec[which];
+  if(!s.active) return;
+  if(s.points.length<=MIN_GRAPH_POINTS) return;
+  const idx=s.points.findIndex(p=>p.id===s.active);
+  if(idx<0) return;
+  if(s.points[idx].locked) return;
+  s.points.splice(idx,1);
+  s.points=normalizeCurve(which,s.points,Math.max(MIN_GRAPH_POINTS,s.points.length));
+  const next=s.points[idx]||s.points[idx-1]||s.points[0]||null;
+  s.active=next?next.id:null;
+  renderCurve(which);
+}
+function pickCurvePoint(which,x,y,area){
+  let best=null,dist=14;
+  for(const p of sortedCurve(which)){
+    const pos=pointToCanvas(which,p,area);
+    const d=Math.hypot(pos.x-x,pos.y-y);
+    if(d<dist){dist=d;best=p;}
+  }
+  return best;
+}
+function curveCanvasPoint(canvas,e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(canvas.width/r.width),y:(e.clientY-r.top)*(canvas.height/r.height)};
+}
+function curvePointerDown(which,e){
+  const canvas=$('#'+curveSpec[which].chart),area=curveArea(canvas),pos=curveCanvasPoint(canvas,e);
+  let point=pickCurvePoint(which,pos.x,pos.y,area);
+  if(!point){
+    point=addCurvePoint(which,canvasToPoint(which,pos.x,pos.y,area));
+    if(!point) return;
+  }
+  setActiveCurvePoint(which,point.id);
+  if(point.locked) return;
+  curveDrag={which,id:point.id,pointer:e.pointerId};
+  canvas.setPointerCapture?.(e.pointerId);
+  e.preventDefault();
+}
+function curvePointerMove(e){
+  if(!curveDrag) return;
+  const canvas=$('#'+curveSpec[curveDrag.which].chart),area=curveArea(canvas),pos=curveCanvasPoint(canvas,e);
+  setCurvePoint(curveDrag.which,curveDrag.id,canvasToPoint(curveDrag.which,pos.x,pos.y,area));
+  e.preventDefault();
+}
+function curvePointerUp(e){
+  if(!curveDrag) return;
+  const which=curveDrag.which;
+  renderCurve(which);
+  curveDrag=null;
+  e.preventDefault();
+}
+['tc','hc'].forEach(which=>{
+  const canvas=$('#'+curveSpec[which].chart);
+  canvas.addEventListener('pointerdown',e=>curvePointerDown(which,e));
+  canvas.addEventListener('pointermove',curvePointerMove);
+  canvas.addEventListener('pointerup',curvePointerUp);
+  canvas.addEventListener('pointercancel',curvePointerUp);
+  canvas.addEventListener('lostpointercapture',curvePointerUp);
+});
+function openPresetModal(p){
+  editingName=p?p.name:null;
+  $('#presetModalTitle').textContent=p?'Edit "'+p.name+'"':'New Preset';
+  $('#psName').value=p?p.name:'';
+  $('#psName').disabled=!!(p&&p.isDefault);
+  $('#psDelete').style.display=(p&&!p.isDefault)?'inline-block':'none';
+  curveSpec.tc.points=[];curveSpec.hc.points=[];
+  curveSpec.tc.active=null;curveSpec.hc.active=null;
+  if(p){
+    curveSpec.tc.points=normalizeCurve('tc',p.tempCurve||[],DEFAULT_GRAPH_POINTS);
+    curveSpec.hc.points=normalizeCurve('hc',p.humidityCurve||[],DEFAULT_GRAPH_POINTS);
+  }else{
+    curveSpec.tc.points=logCurvePoints('tc');
+    curveSpec.hc.points=logCurvePoints('hc');
+  }
+  curveSpec.tc.active=curveSpec.tc.points[0]?.id||null;
+  curveSpec.hc.active=curveSpec.hc.points[0]?.id||null;
+  renderCurve('tc');renderCurve('hc');
+  $('#presetModal').classList.add('show');
+  $('#presetModal .modal-content').scrollTop=0;
+}
+$('#tcAdd').onclick=()=>addDefaultCurvePoint('tc');
+$('#hcAdd').onclick=()=>addDefaultCurvePoint('hc');
+$('#tcLog').onclick=()=>resetLogCurve('tc');
+$('#hcLog').onclick=()=>resetLogCurve('hc');
+$('#tcDelete').onclick=()=>deleteActiveCurvePoint('tc');
+$('#hcDelete').onclick=()=>deleteActiveCurvePoint('hc');
+$('#newPreset').onclick=()=>openPresetModal(null);
+$('#psCancel').onclick=()=>$('#presetModal').classList.remove('show');
+$('#psSave').onclick=async()=>{
+  const name=$('#psName').value.trim();
+  if(!name){setHint('presetStatus','preset name required');return;}
+  if(!sortedCurve('tc').length){setHint('presetStatus','temperature curve required');return;}
+  const collect=which=>sortedCurve(which).map(({trigger,speed})=>({trigger,speed}));
+  try{
+    await post('/api/preset/save',{name,tempCurve:collect('tc'),humidityCurve:collect('hc')});
+    $('#presetModal').classList.remove('show');
+    setHint('presetStatus','saved');
+    loadPresets();
+  }catch(e){setHint('presetStatus',e.message);showError(e.message);}
+};
+$('#psDelete').onclick=async()=>{
+  if (!editingName) return;
+  try{
+    await post('/api/preset/delete',{name:editingName});
+    $('#presetModal').classList.remove('show');
+    setHint('presetStatus','deleted');
+    loadPresets();
+  }catch(e){setHint('presetStatus',e.message);showError(e.message);}
+};
+
+// MQTT
+async function loadMqtt(){
+  try{
+    const m=await api('/api/mqtt');
+    $('#mqHost').value=m.host||'';$('#mqPort').value=m.port||1883;
+    $('#mqUser').value=m.user||'';$('#mqId').value=m.clientId||'';
+    $('#mqEn').checked=!!m.enabled;
+    $('#mqStatus').textContent=m.connected?'connected':(m.enabled?'connecting...':'disabled');
+  }catch(e){$('#mqStatus').textContent=e.message;showError(e.message);}
+}
+$('#mqSave').onclick=async()=>{
+  const b={host:$('#mqHost').value,port:+$('#mqPort').value,user:$('#mqUser').value,
+    clientId:$('#mqId').value,enabled:$('#mqEn').checked};
+  if ($('#mqPass').value) b.password=$('#mqPass').value;
+  try{
+    await post('/api/mqtt',b);
+    $('#mqPass').value='';
+    loadMqtt();
+  }catch(e){$('#mqStatus').textContent=e.message;showError(e.message);}
+};
+
+// WiFi
+$('#wfSave').onclick=async()=>{
+  $('#wfStatus').textContent='connecting...';
+  try{
+    await post('/api/wifi',{ssid:$('#wfSsid').value,password:$('#wfPass').value});
+    setTimeout(()=>{$('#wfStatus').textContent='check status after reboot';},1500);
+  }catch(e){$('#wfStatus').textContent=e.message;showError(e.message);}
+};
+
+// OTA
+$('#otaSubmit').onclick=()=>{
+  const f=$('#otaFile').files[0];if(!f) return;
+  const fd=new FormData();fd.append('firmware',f);
+  fetch('/api/ota',{method:'POST',body:fd})
+    .then(r=>{if(!r.ok) throw new Error('OTA failed'); $('#otaSubmit').textContent='Rebooting...';})
+    .catch(e=>showError(e.message));
+};
+
+// boot
+api('/api/status').then(renderStatus).catch(e=>showError(e.message));
+loadPresets();loadDyn();loadMqtt();
+</script>
+</body>
+</html>
